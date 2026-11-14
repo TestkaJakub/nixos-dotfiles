@@ -37,7 +37,7 @@
     desktop = {
       dmi          = "Z77X-UD3H";
       bitmaskvalue = 4;
-      lanInterface = "enp6s0";
+      lanInterface = "enp8s0";
       hasBattery   = false;
       hasBacklight = false;
       hasBluetooth = true;

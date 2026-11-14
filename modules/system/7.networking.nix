@@ -12,13 +12,13 @@ in
 
     networkmanager = lib.mkIf isNotServer {
       enable            = true;
-      insertNameservers = if isWorkstation then [ "127.0.0.1" ] else [ "192.168.0.252" ];
+      insertNameservers = if isWorkstation then [ "127.0.0.1" ] else [ "1.1.1.1" ];
       dns               = lib.mkForce "none";
     };
 
     nameservers =
       if isNotDesktop then [ "127.0.0.1" "1.1.1.1" ]
-      else [ "192.168.0.252" "1.1.1.1" ];
+      else [ "1.1.1.1" "1.0.0.1" ];
     
     defaultGateway = lib.mkIf isServer {
       address = "192.168.0.1";
@@ -91,7 +91,7 @@ in
         DNS = [ "127.0.0.1" ];
       })
       (lib.mkIf isDesktop {
-        DNS          = [ "192.168.0.252" ];
+        DNS          = [ "1.1.1.1" "1.0.0.1" ];
         MulticastDNS = "no";
       })
     ];
