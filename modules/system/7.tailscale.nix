@@ -1,4 +1,4 @@
-{ pkgs, config, lib, ... }:
+{ pkgs, config, lib, inputs, ... }:
 
 # ── Tailscale ──────────────────────────────────────────────────────────────────
 # Server advertises LAN subnet so Tailscale devices can reach 192.168.0.0/24.
