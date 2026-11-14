@@ -7,6 +7,7 @@ let
   isServer    = config.profile.isRole [ "server" ];
   isNotServer = !isServer;
   user        = config.profile.username;
+  unstable    = import inputs.nixpkgs-unstable { system = pkgs.stdenv.hostPlatform.system; };
 in
 {
   services.tailscale = {
@@ -31,5 +32,5 @@ in
 
   environment.systemPackages = [ pkgs.tailscale ];
 
-  home-manager.users.${user}.home.packages = lib.mkIf isNotServer [ pkgs.trayscale ];
+  home-manager.users.${user}.home.packages = lib.mkIf isNotServer [ unstable.trayscale ];
 }
