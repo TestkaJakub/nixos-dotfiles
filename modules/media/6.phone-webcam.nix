@@ -29,6 +29,10 @@
 # Bitrate scales with the chosen mode (~0.15 bit/pixel, 4–80 Mbps).
 # Above 1080p the stream uses H.265 for better quality per bit.
 # Override with PHONECAM_CODEC=h264|h265|av1.
+#
+# Mirroring:
+#   The image is flipped left↔right by default (--capture-orientation=flip0,
+#   needs scrcpy ≥ 3.0). PHONECAM_MIRROR=0 phonecam   → unflipped.
 let
   videoNr = "10";
   device  = "/dev/video${videoNr}";
@@ -148,6 +152,10 @@ let
 
     extra=()
     [ "$hs" = 1 ] && extra+=(--camera-high-speed)
+
+    # Mirror the image horizontally (on by default; PHONECAM_MIRROR=0 to disable).
+    # Applied on the phone, so the v4l2 device itself carries the flipped frames.
+    [ "''${PHONECAM_MIRROR:-1}" = 1 ] && extra+=(--capture-orientation=flip0)
 
     echo "Camera $id  ''${w}x''${h} @ ''${fps}fps  $codec  $(( bitrate / 1000000 )) Mbps  → ${device}"
 
