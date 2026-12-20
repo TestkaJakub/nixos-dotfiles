@@ -17,16 +17,21 @@
 # own folder), rewritten on nrs only when their content changes, and allowed
 # for direnv automatically. Change the folder: gamesDir below.
 #
-# Why .NET 8: KNI's templates (nkast.Kni.Templates) target net8.0.
+# Versions:
+#   SDK 8      — KNI's templates (nkast.Kni.Templates) target net8.0
+#   runtime 10 — KNI's content builder (MGCB.dll in
+#                nkast.Xna.Framework.Content.Pipeline.Builder 4.3) targets
+#                net10.0; without it every build fails with MSB3073 / exit 150
 # .NET 8 went EOL in Nov 2026. If a nixpkgs update ever marks sdk_8_0 insecure,
-# switch to: dotnetCorePackages.combinePackages [ sdk_10_0 runtime_8_0 ]
+# switch to: combinePackages [ sdk_10_0 runtime_8_0 ] (SDK 10 builds net8.0 too)
 #
 # Templates are installed once on activation (needs network; skipped if
 # already present):  dotnet new list kni
 #
 # ── New game = new GitHub repo ─────────────────────────────────────────────────
 #   cd <gamesDir> && dotnet new kni-multiplatform -n MojaGra
-#     → ./MojaGra/ from the template, .gitignore, git init (main), first commit,
+#     → ./MojaGra/ from the template with only the Game, SDL2.GL (Windows +
+#       Linux) and Blazor.GL (browser) projects, .gitignore, git init (main), first commit,
 #       PRIVATE GitHub repo game-moja-gra created and pushed as `origin`.
 #   kni-new [-t template] [--public] <Name> [extra dotnet new args]
 #     → the same thing called directly (default template: kni-multiplatform).
@@ -47,7 +52,10 @@
 let
   user = config.profile.username;
   home = config.profile.homeDirectory;
-  sdk  = pkgs.dotnetCorePackages.sdk_8_0;
+  sdk  = with pkgs.dotnetCorePackages; combinePackages [
+    sdk_8_0       # first = the `dotnet` CLI
+    runtime_10_0  # for KNI's content builder
+  ];
 
   gamesDir = "${home}/data/Projects/games";   # ← where all games live
 
@@ -189,6 +197,20 @@ let
     echo "→ dotnet new $template → ./$name"
     ${dotnet} new "$template" -n "$name" -o "$name" "''${extra[@]}"
     cd "$name"
+
+    # Keep only what's played: browser (Blazor) + Windows/Linux (SDL2).
+    # Android/Oculus need a workload the read-only SDK can't install,
+    # WinForms.DX11 is Windows-only and SDL2 already covers Windows.
+    if [ "$template" = kni-multiplatform ]; then
+      shopt -s nullglob
+      for p in *.Android.GL *.Oculus.GL *.WinForms.DX11; do
+        echo "→ removing head $p"
+        ${dotnet} sln remove "$p/$p.csproj" >/dev/null
+        rm -r "$p"
+      done
+      shopt -u nullglob
+    fi
+
     ${dotnet} new gitignore >/dev/null
 
     # ── Local repo ────────────────────────────────────────────────────────────
