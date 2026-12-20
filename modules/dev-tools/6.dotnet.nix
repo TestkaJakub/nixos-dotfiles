@@ -1,63 +1,54 @@
+{ pkgs, config, ... }:
+ 
+# ── .NET — KNI / XNA game development ──────────────────────────────────────────
+# SDK system-wide, so `dotnet` works in every terminal and in VSCodium/Rider.
+# Native libraries the KNI NuGet packages dlopen (SDL2, OpenAL, freetype…) are
+# NOT set here — they live in each game project's flake.nix devShell
+# (LD_LIBRARY_PATH), loaded by direnv. A global LD_LIBRARY_PATH would leak into
+# every program on the system.
+#
+# Why .NET 8: KNI's templates (nkast.Kni.Templates) target net8.0.
+# .NET 8 went EOL in Nov 2026. If a nixpkgs update ever marks sdk_8_0 insecure,
+# switch to: dotnetCorePackages.combinePackages [ sdk_10_0 runtime_8_0 ]
+#
+# Templates are installed once on activation (needs network; skipped if
+# already present):
+#   dotnet new list kni
+#   dotnet new kni-multiplatform -n MyGame     # Blazor + SDL2 + Android heads
+#   dotnet new kni-blazor-gl     -n MyGame     # web only
+#   dotnet new kni-sdl2-gl       -n MyGame     # desktop only
+#
+# Workloads (`dotnet workload install wasm-tools`) don't work here: the SDK is
+# in the read-only store. Plain Blazor builds don't need them — only AOT does.
+#
+# Prefix 6 = workstation + desktop.
+let
+  user = config.profile.username;
+  sdk  = pkgs.dotnetCorePackages.sdk_8_0;
+in
 {
-  # ── KNI game — dev shell ─────────────────────────────────────────────────────
-  # Put this flake.nix and .envrc in the solution root, then: direnv allow
-  #
-  # The SDK comes from the system (modules/dev-tools/6.dotnet.nix). This shell
-  # only adds the libraries that KNI's prebuilt native binaries load at runtime:
-  #   SDL2 head        → libSDL2 (from NuGet) needs X11/Wayland, GL, ALSA/Pulse
-  #   audio            → libopenal (from NuGet)
-  #   content pipeline → freetype/fontconfig for SpriteFonts, zlib, icu, openssl
-  #
-  # Run:
-  #   dotnet run --project MyGame.DesktopGL     (or the SDL2 head's name)
-  #   dotnet run --project MyGame.BlazorGL      → open the printed localhost URL
-  # Web release:
-  #   dotnet publish MyGame.BlazorGL -c Release → bin/Release/net8.0/publish/wwwroot
-  description = "KNI game dev shell";
-
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-
-  outputs = { nixpkgs, ... }:
-    let
-      system = "x86_64-linux";
-      pkgs   = nixpkgs.legacyPackages.${system};
-
-      runtimeLibs = with pkgs; [
-        # graphics / windowing
-        libGL
-        libX11          # same top-level names as in webbrowsers/6.brave-origin-nightly.nix
-        libXext
-        libXcursor
-        libXi
-        libXrandr
-        libXinerama
-        libXxf86vm
-        wayland
-        libxkbcommon
-        libdecor
-
-        # audio
-        alsa-lib
-        libpulseaudio
-        pipewire
-
-        # content pipeline + .NET runtime deps
-        freetype
-        fontconfig
-        zlib
-        icu
-        openssl
-        stdenv.cc.cc.lib
-      ];
-    in
-    {
-      devShells.${system}.default = pkgs.mkShell {
-        packages = [ ];   # SDK is system-wide; add per-project tools here
-
-        LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath runtimeLibs;
-
-        # SDL picks Wayland under sway/Hyprland and X11 under i3 on its own.
-        # Force one if the window misbehaves:  SDL_VIDEODRIVER = "x11";
-      };
-    };
+  environment.systemPackages = [ sdk ];
+ 
+  environment.sessionVariables = {
+    DOTNET_ROOT                 = "${sdk}/share/dotnet";
+    DOTNET_CLI_TELEMETRY_OPTOUT = "1";
+    DOTNET_NOLOGO               = "1";
+  };
+ 
+  home-manager.users.${user} = { lib, ... }: {
+    # `dotnet tool install -g …` lands here
+    home.sessionPath = [ "$HOME/.dotnet/tools" ];
+ 
+    home.activation.kniTemplates =
+      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        export DOTNET_ROOT="${sdk}/share/dotnet"
+        export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+        if ! ${sdk}/bin/dotnet new list kni 2>/dev/null | ${pkgs.gnugrep}/bin/grep -q kni-blazor-gl; then
+          echo "Installing KNI templates..."
+          ${sdk}/bin/dotnet new install nkast.Kni.Templates >/dev/null 2>&1 \
+            || echo "WARNING: KNI templates not installed (offline?) — run: dotnet new install nkast.Kni.Templates"
+        fi
+      '';
+  };
 }
+ 
