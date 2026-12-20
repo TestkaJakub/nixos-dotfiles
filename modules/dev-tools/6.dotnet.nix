@@ -98,6 +98,11 @@ let
             libxkbcommon
             libdecor
 
+            # input — SDL2 dlopens libudev for joysticks/gamepads; without it
+            # SDL_Init fails and then segfaults in SDL_UDEV_DelCallback (exit 139)
+            systemd
+            dbus
+
             # audio
             alsa-lib
             libpulseaudio
