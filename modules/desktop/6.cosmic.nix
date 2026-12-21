@@ -70,6 +70,7 @@ in
         # ── System ──────────────────────────────────────────────────────────
         (bind "Super+Q"       (system "Terminal"))
         (bind "Super+F"       (system "Launcher"))
+        (bind "Super"         (enum "Disable"))   # Super alone no longer opens the launcher
         (bind "Super+B"       (system "WebBrowser"))
         (bind "Super+Alt+L"   (system "LockScreen"))
 
