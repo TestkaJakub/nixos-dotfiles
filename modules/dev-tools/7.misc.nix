@@ -34,7 +34,6 @@ in
     glow
     wget
     micro
-    polkit
     exfatprogs
     unzip
     nix-diff
@@ -44,7 +43,6 @@ in
   # User-only tools
   home-manager.users.${user} = {
     home.packages = with pkgs; [
-      podman
       bat
       pfetch-rs
       scrcpy

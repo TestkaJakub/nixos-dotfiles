@@ -8,10 +8,8 @@
   };
   hardware.opentabletdriver.enable = lib.mkIf config.profile.hasTablet true;
   hardware.uinput.enable           = lib.mkIf config.profile.hasTablet true;
-  services.blueman.enable = lib.mkIf config.profile.hasBluetooth true;
 
   # Storage / removable media — gvfs declared once here, not in filemanager.nix
-  services.devmon.enable  = true;
   services.gvfs.enable    = true;
   services.udisks2.enable = true;
 

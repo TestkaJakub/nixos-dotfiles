@@ -17,7 +17,6 @@ in
 {
   environment.systemPackages = with pkgs; [
     krita
-    xf86_input_wacom   # Xorg wacom driver (used even under XWayland)
     libinput           # input event library
   ];
 

@@ -287,6 +287,7 @@ in
 
   environment.systemPackages = [
     phonecam
-    pkgs.v4l-utils   # v4l2-ctl --list-devices for debugging
+    pkgs.android-tools   # adb on the command line (phonecam uses its own copy)
+    pkgs.v4l-utils       # v4l2-ctl --list-devices for debugging
   ];
 }

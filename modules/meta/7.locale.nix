@@ -22,18 +22,6 @@
       description = "System timezone (TZ database name).";
     };
 
-    latitude = lib.mkOption {
-      type        = lib.types.float;
-      default     = 52.4;
-      description = "Geographic latitude, used for gamma/night-light calculations.";
-    };
-
-    longitude = lib.mkOption {
-      type        = lib.types.float;
-      default     = 17.0;
-      description = "Geographic longitude, used for gamma/night-light calculations.";
-    };
-
     defaultLocale = lib.mkOption {
       type        = lib.types.str;
       default     = "en_US.UTF-8";

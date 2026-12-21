@@ -3,8 +3,6 @@
 {
   imports = [ inputs.stylix.nixosModules.stylix ];
 
-  environment.systemPackages = [ pkgs.pastel ];
-
   stylix = {
     enable   = true;
     image    = ./wallpapers/current.jpg;
@@ -21,7 +19,4 @@
     cursor  = { package = pkgs.adwaita-icon-theme; name = "Adwaita"; size = 32; };
     opacity.terminal = 0.85;
   };
-
-    # One source of truth: sway's `output bg` and wallpaper-init use this too
-  meta.defaults.wallpaper = toString config.stylix.image;
 }
