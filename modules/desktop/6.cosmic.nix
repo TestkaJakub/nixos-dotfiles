@@ -1,12 +1,82 @@
-{ ... }:
+{ inputs, config, pkgs, ... }:
 
-# ── COSMIC desktop (trial) ─────────────────────────────────────────────────────
+# ── COSMIC desktop ─────────────────────────────────────────────────────────────
 # Floating-first Wayland desktop from System76. Appears as "COSMIC" in LightDM
 # next to sway / i3. cosmic-greeter is NOT enabled: LightDM stays the DM.
 #
-# Trial phase: configure through COSMIC Settings (stored in ~/.config/cosmic).
-# Once committed, move those settings into Nix with cosmic-manager.
+# COSMIC settings are managed with cosmic-manager (home-manager module).
+# They are written to ~/.config/cosmic on every nrs, so this file is the source
+# of truth: shortcuts changed in COSMIC Settings get replaced on the next nrs.
+#
+# Shortcuts (same as the old sway layout):
+#   Super+Q            terminal (WezTerm)      Super+E            close window
+#   Super+F            launcher                Super+V            fullscreen
+#   Super+N            yazi                    Super+M            maximize (default)
+#   Super+Shift+N      nemo                    Super+Shift+M      minimize
+#   Super+B            browser (LibreWolf)     Super+Alt+L        lock screen
+#   Super+1..9         workspaces (default)
+#
 # To undo: delete this file and nrs.
+let
+  user = config.profile.username;
+  meta = config.meta.defaults;
+
+  # ── RON helpers (cosmic-manager writes COSMIC's RON config from these) ──────
+  enum   = variant: { __type = "enum"; inherit variant; };
+  system = action:  { __type = "enum"; variant = "System"; value = [ (enum action) ]; };
+  spawn  = command: { __type = "enum"; variant = "Spawn";  value = [ command ]; };
+
+  bind = key: action: { inherit key action; };
+
+  # Custom command; the description is what COSMIC Settings shows for it
+  run = description: key: command: {
+    inherit key;
+    action      = spawn command;
+    description = { __type = "optional"; value = description; };
+  };
+
+  terminal    = "${meta.terminalPackage}/bin/${meta.terminal}";
+  browser     = "${meta.browserPackage}/bin/${meta.browser}";
+  fileManager = "${meta.fileManagerPackage}/bin/${meta.fileManager}";
+  yazi        = "${meta.terminalRun} ${pkgs.yazi}/bin/yazi";
+in
 {
   services.desktopManager.cosmic.enable = true;
+
+  home-manager.users.${user} = {
+    imports = [ inputs.cosmic-manager.homeManagerModules.cosmic-manager ];
+
+    wayland.desktopManager.cosmic = {
+      enable = true;
+
+      # What COSMIC's built-in "Terminal" / "Web browser" actions launch.
+      # Super+T (COSMIC's default terminal key) opens WezTerm too.
+      systemActions = {
+        __type = "map";
+        value = [
+          { key = enum "Terminal";   value = terminal; }
+          { key = enum "WebBrowser"; value = browser; }
+        ];
+      };
+
+      # Custom bindings override COSMIC's defaults on the same keys
+      # (e.g. Super+Q was "close", Super+F was "home folder").
+      shortcuts = [
+        # ── Windows ─────────────────────────────────────────────────────────
+        (bind "Super+E"       (enum "Close"))
+        (bind "Super+V"       (enum "Fullscreen"))
+        (bind "Super+Shift+M" (enum "Minimize"))
+
+        # ── System ──────────────────────────────────────────────────────────
+        (bind "Super+Q"       (system "Terminal"))
+        (bind "Super+F"       (system "Launcher"))
+        (bind "Super+B"       (system "WebBrowser"))
+        (bind "Super+Alt+L"   (system "LockScreen"))
+
+        # ── Apps ────────────────────────────────────────────────────────────
+        (run "Yazi" "Super+N"       yazi)
+        (run "Nemo" "Super+Shift+N" fileManager)
+      ];
+    };
+  };
 }
