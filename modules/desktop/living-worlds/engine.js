@@ -213,10 +213,59 @@
     }
   }
 
-  // Scene of the day: rotates through the list, one per calendar day
+  // ── Scene of the day ─────────────────────────────────────────────────────
+  // Every scene once per round, in a shuffled order that's new each round.
+  // Variants of the same world (rain, cloudy, snow, green) never land on
+  // consecutive days, also across the boundary between rounds.
+  const worldOf = (name) => name.replace(/_(rain|cloudy|snow|green)$/, "");
+
+  function seededRandom(seed) {                       // mulberry32
+    return function () {
+      seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffled(scenes, seed) {
+    const order = scenes.slice(), rand = seededRandom(seed);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    return order;
+  }
+
+  function spreadOut(order, before) {
+    let prev = before;
+    for (const name of order) {
+      if (prev !== undefined && worldOf(name) === worldOf(prev)) return false;
+      prev = name;
+    }
+    return true;
+  }
+
+  // Rounds are chained from round 0 (each one checks the previous round's last
+  // scene), so the result depends only on the date: same after every reboot.
+  const rounds = [];
+  function roundOrder(round, scenes) {
+    const sorted = scenes.slice().sort();
+    for (let r = rounds.length; r <= round; r++) {
+      const last = r > 0 ? rounds[r - 1][sorted.length - 1] : undefined;
+      let order = shuffled(sorted, r * 7919 + 17);
+      for (let attempt = 1; attempt < 500 && !spreadOut(order, last); attempt++)
+        order = shuffled(sorted, r * 7919 + 17 + attempt * 104729);
+      rounds.push(order);
+    }
+    return rounds[round];
+  }
+
   function sceneForDate(date, scenes) {
     const days = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
-    return scenes[((days % scenes.length) + scenes.length) % scenes.length];
+    const n = scenes.length;
+    const round = Math.floor(days / n);
+    return roundOrder(round, scenes)[days - round * n];
   }
 
   const api = { Scene, sunTimes, sceneSeconds, sceneForDate, cyclePalette };
