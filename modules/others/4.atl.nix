@@ -9,7 +9,7 @@
 #   1. Phone: enable USB debugging, plug in.
 #   2. atl-pull woblink           → pulls + merges split APKs into ~/Android/apks/woblink.apk,
 #                                   extracts icon, reports CPU architecture
-#   3. Launch "Woblink" from fuzzel (desktop entry generated below), or
+#   3. Launch "Woblink" from the launcher (desktop entry generated below), or
 #      atl-run woblink in a terminal to see the live log.
 #   Logs from menu launches: ~/.cache/atl/<id>.log
 #

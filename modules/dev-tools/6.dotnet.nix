@@ -121,7 +121,7 @@ let
           devShells.''${system}.default = pkgs.mkShell {
             LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath runtimeLibs;
 
-            # SDL picks Wayland under sway/Hyprland and X11 under i3 on its own.
+            # SDL picks Wayland on its own.
             # Force one if the window misbehaves:  SDL_VIDEODRIVER = "x11";
           };
         };

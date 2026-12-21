@@ -26,21 +26,6 @@ in
     kernelParams   = [ "amdgpu.ppfeaturemask=0xffffffff" ];
   };
 
-  # ── Xorg ──────────────────────────────────────────────────────────────────
-  # videoDrivers = "modesetting" (not "amdgpu") + SWcursor is the confirmed fix
-  # for the floaty/gliding cursor seen after NVIDIA -> RDNA 4 swaps (same
-  # symptom reported on the Arch forum: 2080ti -> 9070XT, X11). The amdgpu
-  # kernel driver still handles actual GPU rendering via Mesa/RADV underneath —
-  # this only changes which Xorg DDX drives the display server and cursor
-  # presentation, which is exactly where the gliding was coming from.
-  services.xserver = lib.mkIf isDesktop {
-    enable        = true;
-    videoDrivers  = [ "modesetting" ];
-    deviceSection = ''
-      Option "SWcursor" "True"
-    '';
-  };
-
   environment = lib.mkIf isDesktop {
     systemPackages = with pkgs; [
       nvtopPackages.amd
@@ -50,7 +35,6 @@ in
 
     sessionVariables = {
       LIBVA_DRIVER_NAME = "radeonsi";
-      QT_FONT_DPI       = "131";
     };
 
     etc."ld.so.conf.d/nixos-opengl.conf".text = ''

@@ -2,7 +2,7 @@
 
 # ── udiskie ────────────────────────────────────────────────────────────────────
 # Removable media automounter with a systray icon.
-# The tray icon appears in Waybar's tray module (desktop/bar.nix).
+# The tray icon appears in the COSMIC panel's status area.
 #
 # services.udisks2 is already enabled in system/peripherals.nix — udiskie
 # sits on top of it and adds automounting + the tray icon.

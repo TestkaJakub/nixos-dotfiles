@@ -7,7 +7,6 @@
 #
 # nrs   — smart rebuild: checks DMI + hostname, offers to fix, commits + switches
 # nrsr  — nrs + reboot on success
-# dpt   — display power toggle via xset
 # kbm   — cycle keyboard backlight brightness
 # cpc   — copy all .nix configs to clipboard
 # cpcs  — copy server .nix configs to clipboard over SSH
@@ -61,11 +60,6 @@ in
       readOnly    = true;
       description = "Run nrs and reboot on success.";
     };
-    dpt = lib.mkOption {
-      type        = lib.types.package;
-      readOnly    = true;
-      description = "Toggle all displays on/off via xset.";
-    };
   };
 
   config = {
@@ -79,28 +73,17 @@ in
         echo "$val" > "$path"
       '';
 
-      dpt = pkgs.writeShellScriptBin "dpt" ''
-        flag="/run/user/$(id -u)/display-off"
-        if [ -f "$flag" ]; then
-          rm -f "$flag"
-          ${pkgs.xset}/bin/xset dpms force on
-        else
-          touch "$flag"
-          ${pkgs.xset}/bin/xset dpms force off
-        fi
-      '';
-
       cpc = pkgs.writeShellScriptBin "cpc" ''
         echo "Copying .nix configs to clipboard..."
         find ~/nixos-dotfiles -type f -name '*.nix' \
           -exec echo "===== {} =====" \; -exec cat {} \; \
-          | ${pkgs.xclip}/bin/xclip -selection clipboard
+          | ${pkgs.wl-clipboard}/bin/wl-copy
         ${pkgs.libnotify}/bin/notify-send "✅ Config copied to clipboard"
       '';
 
       cpcs = pkgs.writeShellScriptBin "cpcs" ''
         echo "Copying server .nix configs to clipboard..."
-        ssh server cpc | ${pkgs.xclip}/bin/xclip -selection clipboard
+        ssh server cpc | ${pkgs.wl-clipboard}/bin/wl-copy
         ${pkgs.libnotify}/bin/notify-send "✅ Server config copied to clipboard"
       '';
 
@@ -300,7 +283,6 @@ in
     environment.systemPackages = [
       config.scripts.nrs
       config.scripts.nrsr
-      config.scripts.dpt
       pkgs.nix-output-monitor
       pkgs.nvd
     ];

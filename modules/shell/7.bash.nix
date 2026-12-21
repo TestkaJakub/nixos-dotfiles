@@ -1,14 +1,12 @@
 { pkgs, config, ... }:
 
 # ── Bash ───────────────────────────────────────────────────────────────────────
-# PS1 colors come from config.theme.palette.term* so they stay in sync with
-# fish and can be changed from theming.nix alone.
+# PS1 colors come from Stylix (meta/7.stylix.nix), same as the fish prompt.
 #
 # ard is a real binary (writeShellScriptBin) so it works from fish, bash, and
 # anywhere else — not just inside an interactive bash session.
 #
-# Screenshots  → desktop/screenshots.nix
-# nrs / nrsr   → meta/scripts.nix
+# nrs / nrsr   → meta/7.scripts.nix
 # Common aliases live in shell/aliases.nix — do not redeclare.
 let
   user = config.profile.username;
@@ -25,13 +23,8 @@ in
 {
   home-manager.users.${user} = {
     home.packages = with pkgs; [
-      xclip          # X11 clipboard (replaces wl-clipboard)
+      wl-clipboard   # wl-copy / wl-paste
       pamixer
-      # grim, slurp removed — Wayland screenshot tools (replaced in screenshots.nix)
-      # wl-clipboard removed — Wayland only
-      # wayvnc removed — Wayland VNC (use x11vnc separately if needed)
-      # hyprpaper removed — Wayland wallpaper (KDE handles wallpaper on X11)
-      gammastep      # Works on X11
       libnotify
       kbm
       cpc

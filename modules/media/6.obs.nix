@@ -3,10 +3,8 @@
 # ── OBS Studio ─────────────────────────────────────────────────────────────────
 # Screen recording / streaming.
 #
-# Capture sources by session:
-#   i3 (X11)   → "Screen Capture (XSHM)" / "Window Capture (Xcomposite)"
-#   sway       → "Wlroots output capture" (wlrobs, no portal needed)
-#                or "Screen Capture (PipeWire)" via the xdg portal
+# Capture: "Screen Capture (PipeWire)" — COSMIC's portal picker lets you pick
+# a whole screen or a single window.
 #
 # Encoding on the desktop (RX 9070 XT): pick "FFmpeg VAAPI H.264/HEVC/AV1"
 # in Settings → Output. LIBVA_DRIVER_NAME=radeonsi is already set in
@@ -19,7 +17,6 @@
     enable              = true;
     enableVirtualCamera = false;
     plugins = with pkgs.obs-studio-plugins; [
-      wlrobs                       # native sway/wlroots screen capture
       obs-pipewire-audio-capture   # per-application audio sources
     ];
   };

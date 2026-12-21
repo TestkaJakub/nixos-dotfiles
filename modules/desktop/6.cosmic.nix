@@ -1,8 +1,8 @@
 { inputs, config, pkgs, ... }:
 
 # ── COSMIC desktop ─────────────────────────────────────────────────────────────
-# Floating-first Wayland desktop from System76. Appears as "COSMIC" in LightDM
-# next to sway / i3. cosmic-greeter is NOT enabled: LightDM stays the DM.
+# Floating-first Wayland desktop from System76, the only desktop session.
+# cosmic-greeter is the login screen.
 #
 # COSMIC settings are managed with cosmic-manager (home-manager module).
 # They are written to ~/.config/cosmic on every nrs, so this file is the source
@@ -41,7 +41,8 @@ let
   yazi        = "${meta.terminalRun} ${pkgs.yazi}/bin/yazi";
 in
 {
-  services.desktopManager.cosmic.enable = true;
+  services.desktopManager.cosmic.enable        = true;
+  services.displayManager.cosmic-greeter.enable = true;
 
   home-manager.users.${user} = {
     imports = [ inputs.cosmic-manager.homeManagerModules.cosmic-manager ];
@@ -59,6 +60,30 @@ in
 
     wayland.desktopManager.cosmic = {
       enable = true;
+
+      # ── Mouse and keyboard ──────────────────────────────────────────────────
+      # Replaces system/6.mouse.nix (X11 libinput settings don't reach COSMIC).
+      # Flat profile = no pointer acceleration, 1:1 movement. To slow the mouse
+      # in software, set speed below 0 (down to -1.0); better: lower the DPI.
+      compositor = {
+        input_default = {
+          acceleration = {
+            __type = "optional";
+            value  = { profile = { __type = "optional"; value = enum "Flat"; }; speed = 0.0; };
+          };
+          state = enum "Enabled";
+        };
+
+        xkb_config = {
+          layout       = config.locale.keyboardLayout;
+          variant      = "";
+          model        = "pc104";
+          options      = { __type = "optional"; value = null; };
+          rules        = "";
+          repeat_delay = 600;
+          repeat_rate  = 25;
+        };
+      };
 
       # ── Panel clock: 24-hour, week starts on Monday ─────────────────────────
       applets.time.settings = {

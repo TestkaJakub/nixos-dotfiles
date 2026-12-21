@@ -1,7 +1,7 @@
 { pkgs, config, ... }:
 
 # ── Yazi — terminal file manager ───────────────────────────────────────────────
-# Super+N opens yazi in the default terminal (i3 + sway), Super+Shift+N opens
+# Super+N opens yazi in the default terminal, Super+Shift+N opens
 # nemo for GUI work (drag-and-drop etc.).
 #
 # In yazi:
