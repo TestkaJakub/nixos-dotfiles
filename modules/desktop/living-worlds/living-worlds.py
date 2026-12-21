@@ -12,6 +12,10 @@ or when something else (e.g. a rebuild) reset the theme in the meantime.
   living-worlds PAGE_DIR --window [QUERY]    preview in a normal window, e.g.
                                              --window "scene=desert&time=19:30"
                                              --window "speed=600" (10 min/s)
+  living-worlds PAGE_DIR --window QUERY --theme
+                                             same, and the preview drives the
+                                             COSMIC theme (stop the wallpaper
+                                             service first, or they take turns)
 """
 import json
 import os
@@ -142,10 +146,11 @@ def wallpaper_window(monitor):
 def main():
     if "--window" in sys.argv:
         i = sys.argv.index("--window")
-        query = sys.argv[i + 1] if len(sys.argv) > i + 1 else ""
+        rest = [a for a in sys.argv[i + 1:] if a != "--theme"]
+        query = rest[0] if rest else ""
         win = Gtk.Window(title="Living Worlds preview")
         win.set_default_size(1280, 720)
-        win.add(web_view(query))
+        win.add(web_view(query, theme="--theme" in sys.argv))
         win.connect("destroy", Gtk.main_quit)
         win.show_all()
         Gtk.main()
