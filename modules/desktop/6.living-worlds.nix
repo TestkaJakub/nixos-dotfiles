@@ -10,6 +10,10 @@
 #     dark early and summer evenings stay light
 #   • Classic cycling (colors step like the 90s hardware); set blend = true for
 #     the smoother BlendShift look
+#   • The COSMIC theme follows the scene: background tones take its overall
+#     hue, the accent its most prominent vivid colour, updated through the day
+#     (at most once a minute, only when the colours change noticeably).
+#     Set theme = false to keep the static Stylix theme from 6.cosmic.nix.
 #
 # How it runs: a small GTK program (living-worlds/living-worlds.py) places a
 # WebKit view on the desktop layer of every monitor, below all windows; the
@@ -34,6 +38,7 @@ let
     sceneSunset  = 18.75;   # scene hour that real sunset maps to
     fps          = 30;
     blend        = false;   # classic cycling
+    theme        = true;    # COSMIC theme follows the scene's colours
   };
 
   scenesSrc = pkgs.fetchgit {
@@ -79,7 +84,9 @@ let
         "''${gappsWrapperArgs[@]}" \
         --add-flags "$out/libexec/living-worlds.py ${page}" \
         --set LD_PRELOAD ${pkgs.gtk-layer-shell}/lib/libgtk-layer-shell.so \
-        --set GDK_BACKEND wayland
+        --set GDK_BACKEND wayland \
+        --set LIVING_WORLDS_COSMIC_CTL ${pkgs.cosmic-ext-ctl}/bin/cosmic-ctl \
+        --set LIVING_WORLDS_THEME_VERSION 1
     '';
   };
 in

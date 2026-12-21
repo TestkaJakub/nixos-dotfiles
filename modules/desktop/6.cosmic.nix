@@ -63,7 +63,7 @@ in
   services.desktopManager.cosmic.enable        = true;
   services.displayManager.cosmic-greeter.enable = true;
 
-  home-manager.users.${user} = {
+  home-manager.users.${user} = hm: {
     imports = [ inputs.cosmic-manager.homeManagerModules.cosmic-manager ];
 
     # ── Desktop: no icons at all (no Desktop folder, drives or trash) ──────────
@@ -76,6 +76,10 @@ in
         show_trash          = false;
       };
     };
+
+    # Turn the theme builder settings above into the theme COSMIC draws with
+    home.activation.buildCosmicThemeV1 = hm.lib.hm.dag.entryAfter [ "configureCosmic" ]
+      "run ${pkgs.cosmic-ext-ctl}/bin/cosmic-ctl build-theme";
 
     wayland.desktopManager.cosmic = {
       enable = true;
@@ -123,9 +127,18 @@ in
 
       # ── Theme: colours from the wallpaper's Stylix palette ──────────────────
       # base00–05 run from background to text; base08–0F are the accents.
-      appearance.theme = {
-        mode = config.stylix.polarity;
-        ${config.stylix.polarity} = {
+      # When Living Worlds runs (6.living-worlds.nix) it takes over the
+      # background, text and accent colours through the day; these are the
+      # starting point and the fallback.
+      #
+      # Written directly at config version 1: that's what COSMIC 1.2 (nixos-26.05)
+      # reads. cosmic-manager's appearance.theme writes version 2 for newer
+      # COSMIC releases, which this COSMIC ignores. Switch back to
+      # appearance.theme.dark once COSMIC here moves to version 2.
+      appearance.theme.mode = "dark";
+      configFile."com.system76.CosmicTheme.Dark.Builder" = {
+        version = 1;
+        entries = {
           bg_color               = colorA "base00";
           primary_container_bg   = colorA "base01";
           secondary_container_bg = colorA "base02";

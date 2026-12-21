@@ -66,6 +66,17 @@ function tick() {
   setTimeout(tick, 1000 / cfg.fps);
 }
 
+// Desktop theme follows the scene: send its colours to the wallpaper program
+// (which updates COSMIC) once a minute. Nothing happens in a normal browser.
+function sendTheme() {
+  const handler = window.webkit && window.webkit.messageHandlers &&
+                  window.webkit.messageHandlers.livingWorldsTheme;
+  if (!scene || !handler || !cfg.theme) return;
+  handler.postMessage(JSON.stringify(Object.assign({ scene: sceneName }, scene.themeColors())));
+}
+setTimeout(sendTheme, 5000);
+setInterval(sendTheme, 60 * 1000);
+
 // Switch to the day's scene after midnight
 setInterval(() => { const n = pickScene(); if (n !== sceneName) load(n); }, 60 * 1000);
 

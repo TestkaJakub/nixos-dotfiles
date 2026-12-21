@@ -4,12 +4,20 @@ Puts a WebKit view showing the Living Worlds page on the desktop layer of every
 monitor (wlr-layer-shell, BOTTOM layer: above the normal wallpaper, below all
 windows). Clicks pass through it.
 
+Theme sync: the page sends the scene's current colours once a minute; they are
+written into COSMIC's dark theme (via cosmic-ctl) when they changed noticeably,
+or when something else (e.g. a rebuild) reset the theme in the meantime.
+
   living-worlds PAGE_DIR                     run as the wallpaper
   living-worlds PAGE_DIR --window [QUERY]    preview in a normal window, e.g.
                                              --window "scene=desert&time=19:30"
                                              --window "speed=600" (10 min/s)
 """
+import json
+import os
+import subprocess
 import sys
+import time
 
 import gi
 
@@ -17,14 +25,87 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
 gi.require_version("WebKit2", "4.1")
+gi.require_version("JavaScriptCore", "4.1")
 gi.require_foreign("cairo")
 import cairo  # noqa: E402
 from gi.repository import Gdk, Gtk, GtkLayerShell, WebKit2  # noqa: E402
 
 PAGE = sys.argv[1].rstrip("/") + "/index.html"
 
+COSMIC_CTL = os.environ.get("LIVING_WORLDS_COSMIC_CTL")
+THEME_VERSION = int(os.environ.get("LIVING_WORLDS_THEME_VERSION", "1"))
+THEME_COMPONENT = "com.system76.CosmicTheme.Dark.Builder"
+THEME_KEYS = ["bg_color", "primary_container_bg", "secondary_container_bg",
+              "neutral_tint", "text_tint", "accent"]
+WITH_ALPHA = {"bg_color", "primary_container_bg", "secondary_container_bg"}
 
-def web_view(query=""):
+
+def ron_color(key, rgb):
+    fields = ", ".join(f"{name}: {value:.3f}"
+                       for name, value in zip(("red", "green", "blue"), rgb))
+    if key in WITH_ALPHA:
+        fields += ", alpha: 1.0"
+    return f"Some(({fields}))"
+
+
+class ThemeSync:
+    """Writes scene colours into COSMIC's theme, at most once a minute."""
+
+    def __init__(self):
+        self.applied = None
+        self.applied_at = 0.0
+        config_home = os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config"))
+        self.accent_file = os.path.join(config_home, "cosmic", THEME_COMPONENT,
+                                        f"v{THEME_VERSION}", "accent")
+
+    def on_disk(self, entries):
+        try:
+            with open(self.accent_file) as f:
+                return f.read().strip() == entries["accent"]
+        except OSError:
+            return False
+
+    def offer(self, colors):
+        if not COSMIC_CTL:
+            return
+        values = {k: tuple(colors[k]) for k in THEME_KEYS}
+        entries = {k: ron_color(k, v) for k, v in values.items()}
+        entries["window_hint"] = ron_color("window_hint", values["accent"])
+
+        now = time.monotonic()
+        if self.applied is not None:
+            if now - self.applied_at < 50:
+                return
+            change = max(abs(a - b) for k in THEME_KEYS
+                         for a, b in zip(values[k], self.applied[k]))
+            if change < 0.01 and self.on_disk(entries):
+                return
+
+        ops = {"operations": [{
+            "component": THEME_COMPONENT, "version": THEME_VERSION,
+            "operation": "write", "xdg_directory": "config", "entries": entries,
+        }]}
+        path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"),
+                            "living-worlds-theme.json")
+        with open(path, "w") as f:
+            json.dump(ops, f)
+        quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+        subprocess.run([COSMIC_CTL, "apply", path], **quiet)
+        subprocess.run([COSMIC_CTL, "build-theme"], **quiet)
+        self.applied, self.applied_at = values, now
+
+
+THEME = ThemeSync()
+
+
+def on_theme_message(_manager, result):
+    try:
+        THEME.offer(json.loads(result.get_js_value().to_string()))
+    except Exception as e:  # never let a bad message kill the wallpaper
+        print(f"living-worlds: theme update failed: {e}", file=sys.stderr)
+
+
+def web_view(query="", theme=False):
     settings = WebKit2.Settings()
     settings.set_allow_file_access_from_file_urls(True)
     settings.set_allow_universal_access_from_file_urls(True)
@@ -32,6 +113,10 @@ def web_view(query=""):
     view = WebKit2.WebView()
     view.set_settings(settings)
     view.set_background_color(Gdk.RGBA(0, 0, 0, 1))
+    if theme:
+        manager = view.get_user_content_manager()
+        manager.register_script_message_handler("livingWorldsTheme")
+        manager.connect("script-message-received::livingWorldsTheme", on_theme_message)
     view.load_uri("file://" + PAGE + ("?" + query if query else ""))
     return view
 
@@ -47,7 +132,7 @@ def wallpaper_window(monitor):
         GtkLayerShell.set_anchor(win, edge, True)
     GtkLayerShell.set_exclusive_zone(win, -1)          # also under the panel
     GtkLayerShell.set_keyboard_mode(win, GtkLayerShell.KeyboardMode.NONE)
-    win.add(web_view())
+    win.add(web_view(theme=True))
     # Empty input region: clicks go to whatever is underneath
     win.connect("realize", lambda w: w.input_shape_combine_region(cairo.Region()))
     win.show_all()

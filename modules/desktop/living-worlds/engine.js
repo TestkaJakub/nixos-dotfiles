@@ -130,6 +130,24 @@
     return h * 3600;
   }
 
+  // ── Colour helpers (0–255 RGB ↔ HSL 0–1; hslToRgb returns 0–1 floats) ──────
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+    if (max === min) return [0, 0, l];
+    const d = max - min, s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h / 6, s, l];
+  }
+
+  function hslToRgb(h, s, l) {
+    const f = (n) => {
+      const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l);
+      return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    };
+    return [f(0), f(8), f(4)].map((v) => Math.round(v * 1000) / 1000);
+  }
+
   // ── Scene ────────────────────────────────────────────────────────────────
   class Scene {
     constructor(data, blend) {
@@ -152,6 +170,40 @@
       this.rgb = new Uint32Array(256);
       this.pairKey = "";
       this.animated = null;
+      // How many pixels use each palette index (for theme colours)
+      this.counts = new Uint32Array(256);
+      for (let j = 0; j < this.pixels.length; j++) this.counts[this.pixels[j]]++;
+    }
+
+    // Desktop theme colours from what's on screen right now (call after
+    // computeColors). Background tones take the scene's overall hue, kept dark
+    // for readability; the accent is its most prominent vivid colour.
+    themeColors() {
+      let total = 0, mr = 0, mg = 0, mb = 0, best = null, bestScore = -1;
+      for (let i = 0; i < 256; i++) {
+        const n = this.counts[i];
+        if (!n) continue;
+        const c = this.rgb[i];
+        const r = c & 255, g = (c >>> 8) & 255, b = (c >>> 16) & 255;
+        mr += r * n; mg += g * n; mb += b * n; total += n;
+        const [h, sat, l] = rgbToHsl(r, g, b);
+        const score = Math.sqrt(n) * sat * Math.max(0, 1 - Math.abs(l - 0.55) * 1.6);
+        if (sat > 0.25 && score > bestScore) { bestScore = score; best = [h, sat, l]; }
+      }
+      const [hm, sm, lm] = rgbToHsl(mr / total, mg / total, mb / total);
+      if (!best) best = [hm, Math.max(sm, 0.4), 0.6];
+      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      // Calmer accent in dark scenes (night), fully vivid in daylight
+      const vivid = 0.5 + 0.35 * Math.min(1, lm / 0.3);
+      return {
+        bg_color:               hslToRgb(hm, Math.min(sm, 0.35), 0.10),
+        primary_container_bg:   hslToRgb(hm, Math.min(sm, 0.30), 0.14),
+        secondary_container_bg: hslToRgb(hm, Math.min(sm, 0.28), 0.19),
+        neutral_tint:           hslToRgb(hm, Math.min(sm, 0.25), 0.50),
+        text_tint:              hslToRgb(hm, 0.12, 0.92),
+        accent:                 hslToRgb(best[0], clamp(best[1], 0.4, vivid), clamp(best[2], 0.58, 0.72)),
+        brightness:             lm,
+      };
     }
 
     // Keyframes around scene time `sec`, plus the fade fraction between them
