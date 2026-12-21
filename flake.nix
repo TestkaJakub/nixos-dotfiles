@@ -27,6 +27,13 @@
     nixpkgs.url          = "github:NixOS/nixpkgs/nixos-26.05";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
 
+    cosmic-manager = {
+      url                        = "github:HeitorAugustoLN/cosmic-manager";
+      inputs.nixpkgs.follows      = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+      inputs.flake-parts.follows  = "flake-parts";
+    };
+
     home-manager = {
       url                    = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
