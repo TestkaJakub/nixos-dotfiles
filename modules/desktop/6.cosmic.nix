@@ -1,4 +1,4 @@
-{ inputs, config, pkgs, ... }:
+{ inputs, config, lib, pkgs, ... }:
 
 # ── COSMIC desktop ─────────────────────────────────────────────────────────────
 # Floating-first Wayland desktop from System76, the only desktop session.
@@ -15,6 +15,10 @@
 #   Super+Shift+N      nemo                    Super+Shift+M      minimize
 #   Super+B            browser (LibreWolf)     Super+Alt+L        lock screen
 #   Super+1..9         workspaces (default)
+#
+# Theme: emergent from the wallpaper. Stylix builds a base16 palette from
+# meta/wallpapers/current.jpg; the same image becomes the COSMIC wallpaper and
+# its colours become the COSMIC theme. Change both at once with `set-theme`.
 #
 # To undo: delete this file and nrs.
 let
@@ -34,6 +38,21 @@ let
     action      = spawn command;
     description = { __type = "optional"; value = description; };
   };
+
+  # ── Stylix palette → COSMIC colours (0–255 → 0.0–1.0) ──────────────────────
+  # Written as 4-decimal RON literals: plain Nix floats would print an
+  # "imprecise conversion" warning on every rebuild.
+  base16 = config.lib.stylix.colors;
+  channel = name: c:
+    let scaled = (lib.toInt base16."${name}-rgb-${c}" * 10000 + 127) / 255; in
+    {
+      __type = "raw";
+      value  = if scaled >= 10000 then "1.0" else "0.${lib.fixedWidthNumber 4 scaled}";
+    };
+  rgb  = name: { red = channel name "r"; green = channel name "g"; blue = channel name "b"; };
+  some = value: { __type = "optional"; inherit value; };
+  color  = name: some (rgb name);                     # colour without alpha
+  colorA = name: some (rgb name // { alpha = 1.0; }); # opaque colour with alpha
 
   terminal    = "${meta.terminalPackage}/bin/${meta.terminal}";
   browser     = "${meta.browserPackage}/bin/${meta.browser}";
@@ -89,6 +108,35 @@ in
       applets.time.settings = {
         military_time     = true;
         first_day_of_week = 0;
+      };
+
+      # ── Wallpaper: the Stylix image, scaled to fill every screen ────────────
+      wallpapers = [{
+        output             = "all";
+        source             = { __type = "enum"; variant = "Path"; value = [ (toString config.stylix.image) ]; };
+        scaling_mode       = enum "Zoom";
+        filter_by_theme    = false;
+        filter_method      = enum "Lanczos";
+        sampling_method    = enum "Alphanumeric";
+        rotation_frequency = 0;
+      }];
+
+      # ── Theme: colours from the wallpaper's Stylix palette ──────────────────
+      # base00–05 run from background to text; base08–0F are the accents.
+      appearance.theme = {
+        mode = config.stylix.polarity;
+        ${config.stylix.polarity} = {
+          bg_color               = colorA "base00";
+          primary_container_bg   = colorA "base01";
+          secondary_container_bg = colorA "base02";
+          neutral_tint           = color "base03";
+          text_tint              = color "base05";
+          accent                 = color "base0D";
+          window_hint            = color "base0D";
+          success                = color "base0B";
+          warning                = color "base0A";
+          destructive            = color "base08";
+        };
       };
 
       # ── Window buttons: minimize, maximize and close on every window ────────
