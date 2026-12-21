@@ -46,8 +46,32 @@ in
   home-manager.users.${user} = {
     imports = [ inputs.cosmic-manager.homeManagerModules.cosmic-manager ];
 
+    # ── Desktop: no icons at all (no Desktop folder, drives or trash) ──────────
+    programs.cosmic-files = {
+      enable  = true;
+      package = null;   # already installed by services.desktopManager.cosmic
+      settings.desktop = {
+        show_content        = false;
+        show_mounted_drives = false;
+        show_trash          = false;
+      };
+    };
+
     wayland.desktopManager.cosmic = {
       enable = true;
+
+      # ── Panel clock: 24-hour, week starts on Monday ─────────────────────────
+      applets.time.settings = {
+        military_time     = true;
+        first_day_of_week = 0;
+      };
+
+      # ── Window buttons: minimize, maximize and close on every window ────────
+      # GTK apps follow the decoration layout in desktop/6.filemanager.nix.
+      appearance.toolkit = {
+        show_minimize = true;
+        show_maximize = true;
+      };
 
       # What COSMIC's built-in "Terminal" / "Web browser" actions launch.
       # Super+T (COSMIC's default terminal key) opens WezTerm too.
