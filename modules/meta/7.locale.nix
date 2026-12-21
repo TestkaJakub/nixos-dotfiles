@@ -22,6 +22,18 @@
       description = "System timezone (TZ database name).";
     };
 
+    latitude = lib.mkOption {
+      type        = lib.types.float;
+      default     = 52.4;
+      description = "Geographic latitude, used for sunrise/sunset (desktop/6.living-worlds.nix).";
+    };
+
+    longitude = lib.mkOption {
+      type        = lib.types.float;
+      default     = 17.0;
+      description = "Geographic longitude, used for sunrise/sunset (desktop/6.living-worlds.nix).";
+    };
+
     defaultLocale = lib.mkOption {
       type        = lib.types.str;
       default     = "en_US.UTF-8";

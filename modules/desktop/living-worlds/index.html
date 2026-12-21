@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Living Worlds</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas {
+    width: 100vw; height: 100vh; display: block;
+    object-fit: cover;               /* fill the screen, crop the 4:3 edges */
+    image-rendering: pixelated;      /* sharp pixels, no smoothing */
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script>
+"use strict";
+// Preview overrides: index.html?scene=desert&time=19:30&speed=600
+const params = new URLSearchParams(location.search);
+const cfg = Object.assign({}, window.LIVING_WORLDS_CONFIG);
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+const speed = +(params.get("speed") || 1);         // time-lapse factor for previews
+const fixedTime = params.get("time");              // "HH:MM" freezes the clock
+const started = Date.now();
+
+function now() {
+  const d = new Date(started + (Date.now() - started) * speed);
+  if (fixedTime) {
+    const [h, m] = fixedTime.split(":").map(Number);
+    d.setHours(h, m || 0, 0, 0);
+  }
+  return d;
+}
+
+let scene = null, sceneName = null, image = null, out32 = null, frame = 0;
+
+async function load(name) {
+  const res = await fetch("scenes/" + name + ".json");
+  const data = await res.json();
+  const s = new LivingWorlds.Scene(data, cfg.blend);
+  canvas.width = s.width; canvas.height = s.height;
+  image = ctx.createImageData(s.width, s.height);
+  out32 = new Uint32Array(image.data.buffer);
+  scene = s; sceneName = name; frame = 0;
+}
+
+function pickScene() {
+  return params.get("scene") || LivingWorlds.sceneForDate(now(), cfg.scenes);
+}
+
+function tick() {
+  if (scene) {
+    const d = now();
+    const sec = LivingWorlds.sceneSeconds(d, cfg);
+    const pairChanged = scene.computeColors(sec, performance.now());
+    // Full redraw every second (slow day/night fade), animated pixels every frame
+    scene.render(out32, pairChanged || frame % cfg.fps === 0);
+    ctx.putImageData(image, 0, 0);
+    frame++;
+  }
+  setTimeout(tick, 1000 / cfg.fps);
+}
+
+// Switch to the day's scene after midnight
+setInterval(() => { const n = pickScene(); if (n !== sceneName) load(n); }, 60 * 1000);
+
+load(pickScene()).then(tick);
+</script>
+</body>
+</html>
