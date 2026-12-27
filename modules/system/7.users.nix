@@ -43,18 +43,6 @@ in
 
       # ── Secret sync — server only ──────────────────────────────────────────
       home.activation = lib.mkIf isServer {
-      #  syncAuthorizedKeys = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      #    secrets="$HOME/secrets/ssh-authorized-keys"
-      #    dest="$HOME/.ssh/authorized_keys"
-      #    mkdir -p "$HOME/.ssh"
-      #    chmod 700 "$HOME/.ssh"
-      #    if [ -f "$secrets" ]; then
-      #      install -m 600 "$secrets" "$dest"
-      #    else
-      #      echo "WARNING: $secrets not found — authorized_keys not updated"
-      #    fi
-      #  '';
-
         syncGithubKey = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           key="$HOME/secrets/github-ssh-key"
           dest="$HOME/.ssh/github"
