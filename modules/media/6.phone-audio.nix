@@ -2,9 +2,17 @@
 { config, ... }:
 
 # ── Phone as wireless headphones (PipeWire → Android) ──────────────────────────
-# PipeWire listens on a TCP port. When the phone connects, an output called
-# "Phone" appears; whatever is routed to it plays on the phone, and from there
-# on its Bluetooth headphones. The output disappears when the phone disconnects.
+# Adds a permanent virtual output called "Phone". Whatever is routed to it is
+# served over TCP to the phone, and from there to its Bluetooth headphones.
+#
+#   apps → "Phone" (null sink) → its monitor → protocol-simple → TCP → phone
+#
+# Why a null sink: Simple Protocol Player gives up after ~5 s without data
+# ("Unable to stream"). A null sink's monitor delivers silence when nothing is
+# playing, so the connection stays open.
+#
+# While no phone is connected, audio sent to "Phone" goes nowhere — switch the
+# output back to the speakers.
 #
 # Phone: Simple Protocol Player (com.kaytat.simpleprotocolplayer)
 #   address      this PC's LAN IP, or its Tailscale name/IP
@@ -16,16 +24,34 @@
 #     the LAN can connect. Over Tailscale it is encrypted.
 #   - tailscale0 is already a trusted interface (system/7.tailscale.nix), so
 #     for Tailscale-only use the firewall line below can be deleted.
-#   - Mullvad blocks LAN traffic unless:  mullvad lan set allow
+#   - Mullvad, when connected, blocks LAN traffic unless:  mullvad lan set allow
 #
 # Apply without rebooting:
 #   systemctl --user restart pipewire pipewire-pulse wireplumber
 let
-  port = 4711;
-  rate = 48000;
+  port     = 4711;
+  rate     = 48000;
+  sinkName = "phone_sink";
 in
 {
   services.pipewire.extraConfig.pipewire."60-phone-audio" = {
+    # ── The "Phone" output ────────────────────────────────────────────────────
+    "context.objects" = [
+      {
+        factory = "adapter";
+        args = {
+          "factory.name"            = "support.null-audio-sink";
+          "node.name"               = sinkName;
+          "node.description"        = "Phone";
+          "media.class"             = "Audio/Sink";
+          "audio.rate"              = rate;
+          "audio.position"          = [ "FL" "FR" ];
+          "monitor.channel-volumes" = true;   # the volume slider affects the phone
+        };
+      }
+    ];
+
+    # ── TCP server: each client gets a capture of that output's monitor ───────
     "context.modules" = [
       {
         name = "libpipewire-module-protocol-simple";
@@ -38,9 +64,10 @@ in
           "audio.position" = [ "FL" "FR" ];
           "server.address" = [ "tcp:${toString port}" ];
           "capture.props" = {
-            "media.class"      = "Audio/Sink";   # a selectable output, not a monitor
-            "node.name"        = "phone_sink";
-            "node.description" = "Phone";
+            "node.name"           = "phone_stream";
+            "node.description"    = "Phone stream";
+            "stream.capture.sink" = true;       # capture a sink's monitor…
+            "target.object"       = sinkName;   # …namely the "Phone" sink
           };
         };
       }
