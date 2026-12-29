@@ -14,11 +14,11 @@
 # File > Open). For one XWayland run:  SOLIDCRAFT_WAYLAND=0 solidcraft
 let
   pname   = "solidcraft";
-  version = "0.75.0";
+  version = "0.76.0";
 
   src = pkgs.fetchurl {
-    url    = "https://github.com/tangency-labs/solidcraft/releases/download/v${version}/solidcraft-${version}-linux-x86_64.AppImage";
-    sha256 = "af42462c73d9f02c1ff3a4478fb549414f6c31a606f820bc9acbc0073fdb7823";
+    version = "0.76.0";
+    sha256 = "ba66dfad294ac9ec1f88c8a998f833f6f1fef36dbfe58e755e0d98cefb76988b";
   };
 
   contents = pkgs.appimageTools.extract { inherit pname version src; };
